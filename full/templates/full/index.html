@@ -1,0 +1,1820 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz" x-data="miniShop()" x-init="initApp()">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Shop | E-Commerce Platform</title>
+    <meta name="description"
+        content="Mini Shop — zamonaviy e-commerce platforma. Smartfonlar, noutbuklar va boshqa elektronika mahsulotlarini qulay narxlarda xarid qiling.">
+    <meta name="keywords" content="online shop, e-commerce, smartfon, noutbuk, quloqchin, xarid">
+    <meta name="author" content="MiniShop">
+    <meta name="robots" content="index, follow">
+    <meta property="og:title" content="Mini Shop | E-Commerce Platform">
+    <meta property="og:description" content="Zamonaviy e-commerce platforma — eng yaxshi elektronika mahsulotlari.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://images.unsplash.com/photo-1696446701796-da61225697cc?w=800">
+    <meta property="og:url" content="">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f3f4f6;
+            color: #1f2937
+        }
+
+        [x-cloak] {
+            display: none !important
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, .92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid #e5e7eb
+        }
+
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px
+        }
+
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: 200% 0
+            }
+
+            100% {
+                background-position: -200% 0
+            }
+        }
+
+        .fade-up {
+            animation: fadeUp .4s ease-out
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+    </style>
+    <noscript>
+        <style>
+            body::before {
+                content: "JavaScript yoqilmagan. Iltimos, brauzeringizda JavaScript'ni yoqing.";
+                display: block;
+                padding: 2rem;
+                text-align: center;
+                font-size: 1.2rem;
+                color: #dc2626;
+                background: #fef2f2
+            }
+        </style>
+    </noscript>
+</head>
+
+<body class="custom-scroll flex flex-col min-h-screen">
+
+    <!-- NAVBAR -->
+    <header class="glass sticky top-0 z-50 h-16 flex items-center" role="banner">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <div @click="navigate('shop')" class="flex items-center gap-2 cursor-pointer text-blue-600" role="button"
+                aria-label="Bosh sahifa">
+                <i class="fas fa-shopping-bag text-2xl"></i>
+                <span class="text-xl font-bold tracking-tight text-gray-900">Mini<span
+                        class="text-blue-600">Shop</span></span>
+            </div>
+            <!-- Search (Desktop) -->
+            <div x-show="view === 'shop'" class="hidden md:block flex-1 max-w-md mx-8 relative">
+                <input type="text" x-model="searchInput" @input="debouncedSearch()" placeholder="Mahsulot qidirish..."
+                    maxlength="100"
+                    class="w-full bg-gray-100 border-none rounded-full py-2 pl-10 pr-4 focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                    aria-label="Qidiruv">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+            </div>
+            <!-- Right menu -->
+            <nav class="flex items-center gap-4 text-gray-600" aria-label="Asosiy menyu">
+                <!-- Mobile search toggle -->
+                <button x-show="view === 'shop'" @click="mobileSearch = !mobileSearch"
+                    class="md:hidden p-2 hover:text-blue-600"><i class="fas fa-search"></i></button>
+                <template x-if="user && (user.role === 'admin' || user.role === 'seller')">
+                    <button @click="navigate('dashboard_orders')"
+                        class="text-sm font-semibold bg-gray-100 px-3 py-1.5 rounded-lg hover:bg-gray-200">
+                        <i class="fas fa-gauge mr-1"></i> Boshqaruv
+                    </button>
+                </template>
+                <template x-if="!user || user.role === 'user'">
+                    <button @click="navigate('cart')" class="relative p-2 hover:text-blue-600 transition"
+                        aria-label="Savatcha">
+                        <i class="fas fa-shopping-cart text-xl"></i>
+                        <span x-show="cart.length > 0" x-transition
+                            class="absolute top-0 right-0 bg-red-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center"
+                            x-text="cart.length"></span>
+                    </button>
+                </template>
+                <template x-if="!user">
+                    <button @click="navigate('auth')"
+                        class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition">Kirish</button>
+                </template>
+                <template x-if="user">
+                    <div class="relative group cursor-pointer flex items-center gap-2">
+                        <div class="text-right hidden sm:block">
+                            <p class="text-sm font-bold text-gray-800 leading-tight" x-text="user.name"></p>
+                            <p class="text-[10px] font-bold text-blue-500 uppercase" x-text="user.role"></p>
+                        </div>
+                        <div class="w-9 h-9 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center font-bold"
+                            x-text="user.name?.[0] || '?'"></div>
+                        <div
+                            class="absolute right-0 top-10 w-48 bg-white rounded-xl shadow-lg py-2 hidden group-hover:block border border-gray-100 z-50">
+                            <template x-if="user.role === 'user'">
+                                <button @click="navigate('user_orders')"
+                                    class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><i
+                                        class="fas fa-box w-5"></i> Buyurtmalarim</button>
+                            </template>
+                            <button @click="logout()"
+                                class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"><i
+                                    class="fas fa-sign-out-alt w-5"></i> Chiqish</button>
+                        </div>
+                    </div>
+                </template>
+            </nav>
+        </div>
+        <!-- Mobile Search Bar -->
+        <div x-show="mobileSearch && view === 'shop'" x-transition
+            class="absolute top-16 left-0 w-full bg-white shadow-md p-3 md:hidden z-40">
+            <input type="text" x-model="searchInput" @input="debouncedSearch()" placeholder="Qidirish..."
+                maxlength="100"
+                class="w-full bg-gray-100 rounded-full py-2 pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+            <i class="fas fa-search absolute left-7 top-1/2 -translate-y-1/2 text-gray-400"></i>
+        </div>
+    </header>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div class="fixed top-20 right-4 z-[9999] space-y-2 pointer-events-none" aria-live="polite">
+        <template x-for="notif in notifications" :key="notif.id">
+            <div x-transition:enter="transition ease-out duration-300"
+                x-transition:enter-start="opacity-0 translate-x-8" x-transition:enter-end="opacity-100 translate-x-0"
+                x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100"
+                x-transition:leave-end="opacity-0 translate-x-8"
+                :class="{'border-red-200': notif.type==='error', 'border-green-200': notif.type==='success', 'border-yellow-200': notif.type==='warning'}"
+                class="bg-white border shadow-xl px-4 py-3 rounded-lg flex items-center gap-3 pointer-events-auto">
+                <i
+                    :class="notif.type==='error' ? 'fas fa-exclamation-circle text-red-500' : (notif.type==='warning' ? 'fas fa-exclamation-triangle text-yellow-500' : 'fas fa-check-circle text-green-500')"></i>
+                <p class="text-sm font-medium text-gray-800" x-text="notif.msg"></p>
+            </div>
+        </template>
+    </div>
+
+    <!-- CONFIRMATION MODAL -->
+    <div x-show="confirmModal.show" x-cloak
+        class="fixed inset-0 bg-black/50 z-[200] flex items-center justify-center backdrop-blur-sm p-4"
+        @keydown.escape.window="confirmModal.show && cancelConfirm()">
+        <div x-show="confirmModal.show" x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+            @click.away="cancelConfirm()" class="bg-white p-6 rounded-2xl shadow-xl w-full max-w-sm text-center">
+            <div class="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-exclamation-triangle text-red-500 text-xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-800 mb-2">Tasdiqlash</h3>
+            <p class="text-sm text-gray-500 mb-6" x-text="confirmModal.message"></p>
+            <div class="flex gap-3">
+                <button @click="cancelConfirm()"
+                    class="flex-1 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-bold hover:bg-gray-200 transition">Bekor
+                    qilish</button>
+                <button @click="executeConfirm()"
+                    class="flex-1 bg-red-500 text-white py-2.5 rounded-xl font-bold hover:bg-red-600 transition">O'chirish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main class="container mx-auto px-4 py-8 flex-1" role="main">
+
+        <!-- LOADING SKELETON -->
+        <div x-show="isLoading" x-cloak class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <template x-for="i in 8" :key="i">
+                <div class="bg-white rounded-xl border border-gray-100 overflow-hidden">
+                    <div class="h-48 skeleton"></div>
+                    <div class="p-4 space-y-3">
+                        <div class="h-4 skeleton rounded w-3/4"></div>
+                        <div class="h-4 skeleton rounded w-1/2"></div>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <!-- SHOP PAGE -->
+        <section x-show="view === 'shop' && !isLoading" x-cloak class="flex flex-col md:flex-row gap-6 fade-up"
+            aria-label="Do'kon">
+            <aside class="w-full md:w-64 flex-shrink-0 space-y-6">
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+                    <h3 class="font-bold text-gray-800 mb-3 uppercase text-xs tracking-wider">Kategoriyalar</h3>
+                    <ul class="space-y-2" role="list">
+                        <li><button @click="filters.category = 'all'"
+                                :class="filters.category === 'all' ? 'text-blue-600 font-semibold' : 'text-gray-600 hover:text-blue-500'"
+                                class="text-sm transition">Barchasi</button></li>
+                        <template x-for="cat in categories" :key="cat.id">
+                            <li><button @click="filters.category = cat.name"
+                                    :class="filters.category === cat.name ? 'text-blue-600 font-semibold' : 'text-gray-600 hover:text-blue-500'"
+                                    class="text-sm transition" x-text="cat.name"></button></li>
+                        </template>
+                    </ul>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+                    <h3 class="font-bold text-gray-800 mb-3 uppercase text-xs tracking-wider">Narx bo'yicha filter</h3>
+                    <div class="flex items-center gap-2">
+                        <input type="number" x-model.number="filters.min" placeholder="Min" min="0"
+                            class="w-full bg-gray-50 border border-gray-200 rounded p-2 text-sm outline-none focus:border-blue-500">
+                        <span class="text-gray-400">-</span>
+                        <input type="number" x-model.number="filters.max" placeholder="Max" min="0"
+                            class="w-full bg-gray-50 border border-gray-200 rounded p-2 text-sm outline-none focus:border-blue-500">
+                    </div>
+                </div>
+            </aside>
+            <div class="flex-1">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <template x-for="p in filteredProducts" :key="p.id">
+                        <article
+                            class="bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition flex flex-col group cursor-pointer"
+                            @click="viewProduct(p)">
+                            <div class="h-48 overflow-hidden rounded-t-xl bg-gray-50 relative">
+                                <img :src="p.image" :alt="p.name" loading="lazy"
+                                    class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                                <span
+                                    class="absolute top-2 left-2 bg-black/60 backdrop-blur-sm text-white text-[10px] px-2 py-1 rounded font-semibold"
+                                    x-text="p.category"></span>
+                            </div>
+                            <div class="p-4 flex flex-col flex-1">
+                                <h3 class="font-bold text-gray-800 text-sm mb-1 line-clamp-2" x-text="p.name"></h3>
+                                <div class="mt-auto flex items-center justify-between pt-3">
+                                    <span class="font-black text-blue-600 text-lg" x-text="formatPrice(p.price)"></span>
+                                    <button @click.stop="addToCart(p)"
+                                        class="w-8 h-8 bg-gray-100 text-gray-600 rounded-full flex items-center justify-center hover:bg-blue-600 hover:text-white transition"
+                                        aria-label="Savatchaga qo'shish"><i class="fas fa-plus text-sm"></i></button>
+                                </div>
+                            </div>
+                        </article>
+                    </template>
+                </div>
+                <!-- Empty State -->
+                <div x-show="filteredProducts.length === 0" class="text-center py-20">
+                    <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4"><i
+                            class="fas fa-box-open text-3xl text-gray-300"></i></div>
+                    <p class="text-gray-500 font-medium mb-2">Mahsulot topilmadi</p>
+                    <p class="text-gray-400 text-sm mb-4">Qidiruv yoki filtrlarni o'zgartirib ko'ring</p>
+                    <button @click="resetFilters()"
+                        class="bg-blue-50 text-blue-600 px-5 py-2 rounded-lg text-sm font-medium hover:bg-blue-100 transition">Filtrlarni
+                        tozalash</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- PRODUCT DETAIL -->
+        <section x-show="view === 'detail'" x-cloak class="fade-up max-w-5xl mx-auto" aria-label="Mahsulot tafsiloti">
+            <button @click="navigate('shop')" class="mb-6 text-gray-500 hover:text-blue-600 font-medium text-sm"><i
+                    class="fas fa-arrow-left mr-1"></i> Orqaga</button>
+            <template x-if="activeProduct">
+                <article
+                    class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-10 flex flex-col md:flex-row gap-10">
+                    <div class="w-full md:w-1/2"><img :src="activeProduct.image" :alt="activeProduct.name"
+                            loading="lazy" class="w-full h-[400px] object-cover rounded-xl shadow-sm bg-gray-50"></div>
+                    <div class="w-full md:w-1/2 flex flex-col justify-center">
+                        <span class="text-blue-500 font-bold uppercase tracking-widest text-xs mb-2"
+                            x-text="activeProduct.category"></span>
+                        <h1 class="text-3xl font-extrabold text-gray-900 mb-4" x-text="activeProduct.name"></h1>
+                        <p class="text-gray-600 mb-6 leading-relaxed text-sm" x-text="activeProduct.description"></p>
+                        <div class="text-3xl font-black text-gray-900 mb-8" x-text="formatPrice(activeProduct.price)">
+                        </div>
+                        <button @click="addToCart(activeProduct)"
+                            class="w-full md:w-auto bg-blue-600 text-white px-8 py-4 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg shadow-blue-200 flex items-center justify-center gap-2">
+                            <i class="fas fa-shopping-cart"></i> Savatchaga qo'shish
+                        </button>
+                    </div>
+                </article>
+            </template>
+        </section>
+
+        <!-- CART -->
+        <section x-show="view === 'cart'" x-cloak class="fade-up max-w-4xl mx-auto" aria-label="Savatcha">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Sizning savatchangiz</h2>
+            <template x-if="cart.length === 0">
+                <div class="text-center bg-white p-12 rounded-xl border border-gray-100">
+                    <div class="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4"><i
+                            class="fas fa-shopping-basket text-3xl text-blue-300"></i></div>
+                    <p class="text-gray-600 font-medium mb-1">Savatchangiz bo'sh</p>
+                    <p class="text-gray-400 text-sm mb-5">Mahsulotlarni qo'shishni boshlang</p>
+                    <button @click="navigate('shop')"
+                        class="bg-blue-600 text-white px-6 py-2.5 rounded-lg font-medium hover:bg-blue-700 transition">Xarid
+                        qilish</button>
+                </div>
+            </template>
+            <div x-show="cart.length > 0" class="flex flex-col md:flex-row gap-6">
+                <div class="flex-1 space-y-4">
+                    <template x-for="(item, index) in cart" :key="item.id || index">
+                        <div class="flex items-center gap-4 bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <img :src="item.image" :alt="item.name" loading="lazy"
+                                class="w-20 h-20 rounded-lg object-cover">
+                            <div class="flex-1">
+                                <h4 class="font-bold text-gray-800 text-sm" x-text="item.name"></h4>
+                                <p class="text-blue-600 font-bold" x-text="formatPrice(item.price)"></p>
+                            </div>
+                            <div class="flex items-center bg-gray-100 rounded-lg p-1">
+                                <button @click="updateQty(item.id, -1)"
+                                    class="w-8 h-8 rounded hover:bg-white transition"
+                                    aria-label="Kamaytirish">-</button>
+                                <span class="w-8 text-center font-bold text-sm" x-text="item.qty"></span>
+                                <button @click="updateQty(item.id, 1)" class="w-8 h-8 rounded hover:bg-white transition"
+                                    aria-label="Ko'paytirish">+</button>
+                            </div>
+                            <button @click="removeFromCart(item.id)" class="text-red-400 hover:text-red-600 p-2"
+                                aria-label="O'chirish"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </template>
+                </div>
+                <div class="w-full md:w-80 bg-white p-6 rounded-xl shadow-sm border border-gray-100 h-fit space-y-4">
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 uppercase mb-1 block">Promo kod</label>
+                        <div class="flex gap-2">
+                            <input type="text" x-model="promoInput" placeholder="Kod..." maxlength="20"
+                                class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm uppercase outline-none focus:border-blue-500">
+                            <button @click="applyPromo()"
+                                class="bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-gray-900 transition">Qo'llash</button>
+                        </div>
+                    </div>
+                    <hr class="border-gray-100">
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between text-gray-500"><span>Oraliq summa:</span><span
+                                x-text="formatPrice(cartSubtotal)"></span></div>
+                        <div x-show="discount > 0" class="flex justify-between text-green-500 font-medium">
+                            <span>Chegirma:</span><span x-text="'-'+formatPrice(discountAmount)"></span>
+                        </div>
+                        <div
+                            class="flex justify-between text-lg font-black text-gray-900 pt-2 border-t border-gray-100">
+                            <span>JAMI:</span><span x-text="formatPrice(cartTotal)"></span>
+                        </div>
+                    </div>
+                    <button @click="navigate('checkout_form')"
+                        class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 shadow-md transition">Rasmiylashtirish</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHECKOUT FORM -->
+        <section x-show="view === 'checkout_form'" x-cloak
+            class="fade-up max-w-xl mx-auto bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Yetkazib berish ma'lumotlari</h2>
+            <form @submit.prevent="placeOrder()" class="space-y-4" novalidate>
+                <div>
+                    <input type="text" x-model="checkoutForm.name" placeholder="F.I.SH." maxlength="100"
+                        class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-blue-500"
+                        required>
+                    <p x-show="formErrors.name" class="text-red-500 text-xs mt-1" x-text="formErrors.name"></p>
+                </div>
+                <div>
+                    <input type="tel" x-model="checkoutForm.phone" placeholder="Telefon raqam" maxlength="20"
+                        pattern="[\+]?[0-9\s\-\(\)]+"
+                        class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-blue-500"
+                        required>
+                    <p x-show="formErrors.phone" class="text-red-500 text-xs mt-1" x-text="formErrors.phone"></p>
+                </div>
+                <div>
+                    <textarea x-model="checkoutForm.address" placeholder="To'liq manzil" rows="3" maxlength="300"
+                        class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-blue-500"
+                        required></textarea>
+                    <p x-show="formErrors.address" class="text-red-500 text-xs mt-1" x-text="formErrors.address"></p>
+                </div>
+                <div class="flex gap-4 pt-4">
+                    <button type="button" @click="navigate('cart')"
+                        class="w-1/3 bg-gray-100 text-gray-700 py-3 rounded-xl font-bold hover:bg-gray-200 transition">Orqaga</button>
+                    <button type="submit" :disabled="orderProcessing"
+                        class="w-2/3 bg-green-500 text-white py-3 rounded-xl font-bold hover:bg-green-600 shadow-md text-lg transition disabled:opacity-60">
+                        <span x-show="!orderProcessing">Tasdiqlash (<span
+                                x-text="formatPrice(cartTotal)"></span>)</span>
+                        <span x-show="orderProcessing"><i class="fas fa-spinner fa-spin mr-2"></i>Jarayonda...</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- USER ORDERS -->
+        <section x-show="view === 'user_orders'" x-cloak class="fade-up max-w-4xl mx-auto" aria-label="Buyurtmalarim">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Mening buyurtmalarim</h2>
+            <div class="space-y-4">
+                <template x-for="order in userOrders" :key="order.id">
+                    <div
+                        class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <p class="font-bold text-gray-800 text-lg">Buyurtma #<span x-text="order.id"></span></p>
+                            <p class="text-xs text-gray-500" x-text="order.date"></p>
+                            <p class="text-sm mt-2 font-medium text-gray-600"
+                                x-text="order.items.length + ' ta mahsulot'"></p>
+                        </div>
+                        <div
+                            class="text-right flex flex-row sm:flex-col justify-between items-center sm:items-end gap-2">
+                            <span class="text-xl font-black text-gray-900" x-text="formatPrice(order.total)"></span>
+                            <span :class="getStatusClass(order.status)"
+                                class="px-3 py-1 rounded-full text-[11px] font-bold uppercase"
+                                x-text="getStatusLabel(order.status)"></span>
+                        </div>
+                    </div>
+                </template>
+                <div x-show="userOrders.length === 0" class="text-center py-16">
+                    <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4"><i
+                            class="fas fa-receipt text-3xl text-gray-300"></i></div>
+                    <p class="text-gray-500 font-medium mb-1">Buyurtmalar mavjud emas</p>
+                    <p class="text-gray-400 text-sm mb-4">Birinchi buyurtmangizni bering!</p>
+                    <button @click="navigate('shop')"
+                        class="bg-blue-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition">Xarid
+                        qilish</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- DASHBOARD -->
+        <section x-show="view.startsWith('dashboard_')" x-cloak class="fade-up flex flex-col md:flex-row gap-6"
+            aria-label="Boshqaruv paneli">
+            <aside class="w-full md:w-64 bg-white rounded-xl shadow-sm border border-gray-100 p-4 h-fit flex-shrink-0">
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-4 mb-3">Menyu</p>
+                <nav class="space-y-1">
+                    <button @click="navigate('dashboard_home')"
+                        :class="view === 'dashboard_home' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'"
+                        class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold transition flex items-center gap-3"><i
+                            class="fas fa-home w-4"></i> Bosh sahifa</button>
+                    <button @click="navigate('dashboard_orders')"
+                        :class="view === 'dashboard_orders' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'"
+                        class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold transition flex items-center gap-3"><i
+                            class="fas fa-receipt w-4"></i> Buyurtmalar</button>
+                    <button @click="navigate('dashboard_products')"
+                        :class="view === 'dashboard_products' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'"
+                        class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold transition flex items-center gap-3"><i
+                            class="fas fa-box w-4"></i> Mahsulotlar</button>
+                    <button @click="navigate('dashboard_customers')"
+                        :class="view === 'dashboard_customers' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'"
+                        class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold transition flex items-center gap-3"><i
+                            class="fas fa-user-friends w-4"></i> Mijozlar</button>
+                    <button @click="navigate('dashboard_stats')"
+                        :class="view === 'dashboard_stats' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'"
+                        class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold transition flex items-center gap-3"><i
+                            class="fas fa-chart-line w-4"></i> Hisobot</button>
+                    <button @click="navigate('dashboard_settings')"
+                        :class="view === 'dashboard_settings' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'"
+                        class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold transition flex items-center gap-3"><i
+                            class="fas fa-cog w-4"></i> Sozlamalar</button>
+                    <template x-if="user && user.role === 'admin'">
+                        <button @click="navigate('dashboard_categories')"
+                            :class="view === 'dashboard_categories' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'"
+                            class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold transition flex items-center gap-3"><i
+                                class="fas fa-tags w-4"></i> Kategoriyalar</button>
+                    </template>
+                    <template x-if="user && user.role === 'admin'">
+                        <button @click="navigate('dashboard_users')"
+                            :class="view === 'dashboard_users' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'"
+                            class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold transition flex items-center gap-3"><i
+                                class="fas fa-users w-4"></i> Foydalanuvchilar</button>
+                    </template>
+                    <template x-if="user && user.role === 'admin'">
+                        <button @click="navigate('dashboard_applications')"
+                            :class="view === 'dashboard_applications' ? 'bg-blue-50 text-blue-600' : 'text-gray-600 hover:bg-gray-50'"
+                            class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold transition flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <i class="fas fa-file-signature w-4"></i> Arizalar
+                            </div>
+                            <span x-show="pendingApplications.length > 0" x-text="pendingApplications.length"
+                                class="bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full"></span>
+                        </button>
+                    </template>
+                </nav>
+            </aside>
+            <div class="flex-1 bg-white rounded-xl shadow-sm border border-gray-100 p-6 min-h-[500px]">
+                <!-- Dashboard Home -->
+                <div x-show="view === 'dashboard_home'">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">Umumiy ko'rsatkichlar</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                        <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                            <p class="text-xs font-bold text-blue-500 uppercase">Umumiy Savdo</p>
+                            <h4 class="text-2xl font-black text-gray-800 mt-1"
+                                x-text="formatPrice(sellerStats.totalSales)"></h4>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-xl border border-green-100">
+                            <p class="text-xs font-bold text-green-500 uppercase">Bugungi Buyurtmalar</p>
+                            <h4 class="text-2xl font-black text-gray-800 mt-1" x-text="sellerStats.todayOrders"></h4>
+                        </div>
+                        <div class="bg-orange-50 p-4 rounded-xl border border-orange-100">
+                            <p class="text-xs font-bold text-orange-500 uppercase">Aktiv Buyurtmalar</p>
+                            <h4 class="text-2xl font-black text-gray-800 mt-1" x-text="sellerStats.activeOrders"></h4>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-xl border border-purple-100">
+                            <p class="text-xs font-bold text-purple-500 uppercase">Eng Ko'p Sotilgan</p>
+                            <h4 class="text-lg font-bold text-gray-800 mt-1 truncate" x-text="sellerStats.topProduct"
+                                :title="sellerStats.topProduct"></h4>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">So'nggi 5 buyurtma</h3>
+                            <div class="overflow-x-auto bg-gray-50 rounded-xl border border-gray-100 p-2">
+                                <table class="w-full text-left text-sm border-collapse">
+                                    <tbody class="divide-y divide-gray-100">
+                                        <template x-for="order in recentOrdersList" :key="order.id">
+                                            <tr class="hover:bg-white rounded transition">
+                                                <td class="p-3 font-bold text-gray-800" x-text="'#'+order.id"></td>
+                                                <td class="p-3 text-xs text-gray-500" x-text="order.date"></td>
+                                                <td class="p-3 font-bold text-blue-600"
+                                                    x-text="formatPrice(order.total)"></td>
+                                                <td class="p-3 text-right"><span :class="getStatusClass(order.status)"
+                                                        class="px-2 py-1 rounded text-[10px] font-bold uppercase"
+                                                        x-text="getStatusLabel(order.status)"></span></td>
+                                            </tr>
+                                        </template>
+                                        <tr x-show="recentOrdersList.length === 0">
+                                            <td colspan="4" class="p-4 text-center text-gray-400 text-xs">Buyurtmalar
+                                                yo'q</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-800 mb-4">Haftalik savdo (grafik)</h3>
+                            <div
+                                class="bg-gray-50 rounded-xl border border-gray-100 h-48 flex items-end justify-between p-4 px-6 relative">
+                                <template x-for="day in chartData" :key="day.label">
+                                    <div class="flex flex-col items-center gap-2 group w-8 relative"
+                                        style="height: 100%;">
+                                        <div class="absolute bottom-6 w-full bg-blue-100 hover:bg-blue-300 transition-all duration-500 rounded-t-sm"
+                                            :style="'height: ' + day.percent + '%; min-height: 4px;'">
+                                            <span
+                                                class="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-bold text-blue-700 opacity-0 group-hover:opacity-100 transition bg-blue-50 px-1 py-0.5 rounded shadow-sm whitespace-nowrap z-10"
+                                                x-text="formatPrice(day.val)"></span>
+                                        </div>
+                                        <span class="absolute bottom-0 text-[10px] font-bold text-gray-400 uppercase"
+                                            x-text="day.label"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Orders Management -->
+                <div x-show="view === 'dashboard_orders'">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Buyurtmalarni boshqarish</h3>
+
+                    <div class="flex gap-2 overflow-x-auto pb-2 mb-4 custom-scroll">
+                        <button @click="orderFilter = 'all'"
+                            :class="orderFilter === 'all' ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Barchasi</button>
+                        <button @click="orderFilter = 'new'"
+                            :class="orderFilter === 'new' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-600 hover:bg-blue-100'"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Yangi</button>
+                        <button @click="orderFilter = 'processing'"
+                            :class="orderFilter === 'processing' ? 'bg-orange-500 text-white' : 'bg-orange-50 text-orange-600 hover:bg-orange-100'"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Jarayonda</button>
+                        <button @click="orderFilter = 'delivered'"
+                            :class="orderFilter === 'delivered' ? 'bg-green-500 text-white' : 'bg-green-50 text-green-600 hover:bg-green-100'"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Yetkazilgan</button>
+                        <button @click="orderFilter = 'canceled'"
+                            :class="orderFilter === 'canceled' ? 'bg-red-500 text-white' : 'bg-red-50 text-red-600 hover:bg-red-100'"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition">Bekor
+                            qilingan</button>
+                    </div>
+
+                    <div x-show="filteredOrdersList.length === 0" class="text-center py-16 text-gray-400"><i
+                            class="fas fa-inbox text-4xl mb-3 block"></i>
+                        <p>Ushbu statusda buyurtmalar yo'q</p>
+                    </div>
+                    <div x-show="filteredOrdersList.length > 0" class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-bold tracking-wider">
+                                <tr>
+                                    <th class="p-4">ID</th>
+                                    <th class="p-4">Mijoz</th>
+                                    <th class="p-4">Summa</th>
+                                    <th class="p-4">Status</th>
+                                    <th class="p-4 text-right">Amal</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                <template x-for="order in filteredOrdersList" :key="order.id">
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="p-4 font-bold text-gray-800" x-text="'#'+order.id"></td>
+                                        <td class="p-4">
+                                            <p class="font-semibold text-gray-700" x-text="order.customerDetails?.name">
+                                            </p>
+                                            <p class="text-xs text-gray-400" x-text="order.customerDetails?.phone"></p>
+                                        </td>
+                                        <td class="p-4 font-black text-blue-600" x-text="formatPrice(order.total)"></td>
+                                        <td class="p-4"><span :class="getStatusClass(order.status)"
+                                                class="px-2 py-1 rounded text-[10px] font-bold uppercase"
+                                                x-text="getStatusLabel(order.status)"></span></td>
+                                        <td class="p-4 text-right">
+                                            <select @change="updateOrderStatus(order.id, $event.target.value)"
+                                                class="bg-white border border-gray-200 rounded p-1 text-xs outline-none cursor-pointer">
+                                                <option value="new" :selected="order.status==='new'">Yangi</option>
+                                                <option value="processing" :selected="order.status==='processing'">
+                                                    Jarayonda</option>
+                                                <option value="delivered" :selected="order.status==='delivered'">
+                                                    Yetkazilgan</option>
+                                                <option value="canceled" :selected="order.status==='canceled'">Bekor
+                                                    qilish</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <!-- Products Management -->
+                <div x-show="view === 'dashboard_products'">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-bold text-gray-800">Mahsulotlar ombori</h3>
+                        <button @click="openProductModal()"
+                            class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm hover:bg-blue-700 transition">+
+                            Yangi qo'shish</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-bold tracking-wider">
+                                <tr>
+                                    <th class="p-4">Mahsulot</th>
+                                    <th class="p-4">Kategoriya</th>
+                                    <th class="p-4">Ombor</th>
+                                    <th class="p-4">Narx</th>
+                                    <th class="p-4 text-right">Amal</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                <template x-for="(p, index) in products" :key="p.id || index">
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="p-4 flex items-center gap-3"><img :src="p.image" :alt="p.name"
+                                                loading="lazy"
+                                                class="w-10 h-10 rounded object-cover border border-gray-200"><span
+                                                class="font-semibold text-gray-800 line-clamp-1" x-text="p.name"></span>
+                                        </td>
+                                        <td class="p-4 text-gray-600" x-text="p.category"></td>
+                                        <td class="p-4"><span
+                                                class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-xs font-bold"
+                                                x-text="p.stock + ' dona'"></span></td>
+                                        <td class="p-4 font-bold text-gray-900" x-text="formatPrice(p.price)"></td>
+                                        <td class="p-4 text-right space-x-2">
+                                            <button @click="editProductInit(p)"
+                                                class="text-blue-500 hover:bg-blue-50 p-1.5 rounded"><i
+                                                    class="fas fa-pen"></i></button>
+                                            <template x-if="user && user.role === 'admin'">
+                                                <button
+                                                    @click="showConfirm(`Mahsulotni o'chirasizmi?`, () => deleteProduct(p.id))"
+                                                    class="text-red-500 hover:bg-red-50 p-1.5 rounded"><i
+                                                        class="fas fa-trash"></i></button>
+                                            </template>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <!-- Categories Management -->
+                <div x-show="view === 'dashboard_categories'">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">Kategoriyalarni boshqarish</h3>
+                    <form @submit.prevent="addCategory()" class="flex gap-2 mb-6 max-w-sm">
+                        <input type="text" x-model="newCategory" placeholder="Yangi kategoriya nomi" maxlength="50"
+                            class="flex-1 bg-gray-50 border border-gray-200 p-2 rounded-lg text-sm outline-none focus:border-blue-500"
+                            required>
+                        <button type="submit"
+                            class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 transition">Qo'shish</button>
+                    </form>
+                    <ul class="space-y-2 max-w-sm">
+                        <template x-for="cat in categories" :key="cat.id">
+                            <li
+                                class="flex justify-between items-center bg-gray-50 p-3 rounded-lg border border-gray-100">
+                                <span class="font-medium text-gray-700" x-text="cat.name"></span>
+                                <button @click="showConfirm(`Kategoriyani o'chirasizmi?`, () => deleteCategory(cat.id))"
+                                    class="text-red-400 hover:text-red-600"><i class="fas fa-trash"></i></button>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+                <!-- Users Management -->
+                <div x-show="view === 'dashboard_users'">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-bold text-gray-800">Foydalanuvchilar va Sotuvchilar</h3>
+                        <button @click="openUserModal()"
+                            class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm hover:bg-blue-700 transition">+
+                            Sotuvchi qo'shish</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-bold tracking-wider">
+                                <tr>
+                                    <th class="p-4">F.I.SH.</th>
+                                    <th class="p-4">Email</th>
+                                    <th class="p-4">Rol</th>
+                                    <th class="p-4 text-right">Amal</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                <template x-for="(u, index) in users" :key="u.id || index">
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="p-4 font-semibold text-gray-800" x-text="u.name"></td>
+                                        <td class="p-4 text-gray-600" x-text="u.email"></td>
+                                        <td class="p-4"><span class="px-2 py-1 rounded text-[10px] font-bold uppercase"
+                                                :class="u.role==='admin' ? 'bg-purple-100 text-purple-600' : (u.role==='seller' ? 'bg-orange-100 text-orange-600' : 'bg-gray-100 text-gray-600')"
+                                                x-text="u.role"></span></td>
+                                        <td class="p-4 text-right">
+                                            <button x-show="u.role !== 'admin'"
+                                                @click="showConfirm(`Foydalanuvchini o'chirasizmi?`, () => deleteUser(u.id))"
+                                                class="text-red-500 hover:bg-red-50 p-1.5 rounded"><i
+                                                    class="fas fa-trash"></i></button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Seller Applications Management -->
+                <div x-show="view === 'dashboard_applications'">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">Sotuvchi Arizalari</h3>
+
+                    <div x-show="pendingApplications.length === 0" class="text-center py-16 text-gray-400">
+                        <i class="fas fa-check-double text-4xl mb-3 block text-gray-300"></i>
+                        <p>Yangi arizalar yo'q</p>
+                    </div>
+
+                    <div x-show="pendingApplications.length > 0" class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-bold tracking-wider">
+                                <tr>
+                                    <th class="p-4">F.I.SH & Aloqa</th>
+                                    <th class="p-4">Do'kon & Tajriba</th>
+                                    <th class="p-4">Hujjat</th>
+                                    <th class="p-4 text-right">Amal</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                <template x-for="(app, index) in pendingApplications" :key="app.id || index">
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="p-4">
+                                            <p class="font-bold text-gray-800" x-text="app.name"></p>
+                                            <p class="text-xs text-gray-500 mt-1"><i
+                                                    class="fas fa-envelope mr-1"></i><span x-text="app.email"></span>
+                                            </p>
+                                            <p class="text-xs text-gray-500 mt-1"><i class="fas fa-phone mr-1"></i><span
+                                                    x-text="app.phone"></span></p>
+                                        </td>
+                                        <td class="p-4">
+                                            <p class="font-semibold text-blue-600"><i
+                                                    class="fas fa-store mr-1 text-gray-400"></i><span
+                                                    x-text="app.shopName"></span></p>
+                                            <p class="text-[10px] text-gray-500 mt-1 line-clamp-2"
+                                                x-text="app.experience || `Tajriba ko'rsatilmagan`"
+                                                :title="app.experience"></p>
+                                        </td>
+                                        <td class="p-4">
+                                            <template x-if="app.documentImage">
+                                                <button @click="viewDocument(app.documentImage)"
+                                                    class="text-blue-500 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded text-xs font-bold transition">Ko'rish</button>
+                                            </template>
+                                            <template x-if="!app.documentImage">
+                                                <span class="text-xs text-gray-400 italic">Yuklanmagan</span>
+                                            </template>
+                                        </td>
+                                        <td class="p-4 text-right space-x-2 whitespace-nowrap">
+                                            <button
+                                                @click="showConfirm('Arizani tasdiqlaysizmi?', () => processApplication(app.id, 'active'))"
+                                                class="bg-green-50 text-green-600 hover:bg-green-100 px-3 py-1.5 rounded font-bold text-xs transition"><i
+                                                    class="fas fa-check mr-1"></i>Tasdiqlash</button>
+                                            <button
+                                                @click="showConfirm('Arizani rad etasizmi?', () => processApplication(app.id, 'rejected'))"
+                                                class="bg-red-50 text-red-600 hover:bg-red-100 px-3 py-1.5 rounded font-bold text-xs transition"><i
+                                                    class="fas fa-times mr-1"></i>Rad etish</button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Customers Management -->
+                <div x-show="view === 'dashboard_customers'">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">Mijozlar bazasi</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead class="bg-gray-50 text-gray-500 uppercase text-[10px] font-bold tracking-wider">
+                                <tr>
+                                    <th class="p-4">Ism va Telefon</th>
+                                    <th class="p-4">Sotib olingan</th>
+                                    <th class="p-4 font-bold text-gray-900 border-l border-gray-100">Umumiy xarajat</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                <template x-for="customer in customerList" :key="customer.phone">
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="p-4">
+                                            <p class="font-bold text-gray-800" x-text="customer.name"></p>
+                                            <p class="text-xs text-gray-500 mt-1"><i class="fas fa-phone mr-1"></i><span
+                                                    x-text="customer.phone"></span></p>
+                                        </td>
+                                        <td class="p-4">
+                                            <p class="text-sm font-semibold text-gray-700"
+                                                x-text="customer.itemsCount + ' ta mahsulot'"></p>
+                                            <p class="text-[10px] text-gray-400 mt-1 line-clamp-1"
+                                                x-text="customer.topItems.join(', ')"
+                                                :title="customer.topItems.join(', ')"></p>
+                                        </td>
+                                        <td class="p-4 font-black text-blue-600 border-l border-gray-100"
+                                            x-text="formatPrice(customer.totalSpent)"></td>
+                                    </tr>
+                                </template>
+                                <tr x-show="customerList.length === 0">
+                                    <td colspan="3" class="p-8 text-center text-gray-400">
+                                        <i class="fas fa-users text-4xl mb-3 block text-gray-300"></i>
+                                        Mijozlar ro'yxati bo'sh
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Stats & Reports -->
+                <div x-show="view === 'dashboard_stats'">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">Moliyaviy hisobotlar</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div class="bg-gray-50 p-5 rounded-xl border border-gray-100">
+                            <h4 class="text-sm font-bold text-gray-500 mb-2">Umumiy Sof Foyda</h4>
+                            <p class="text-3xl font-black text-green-600"
+                                x-text="formatPrice(sellerStats.totalSales * 0.2)"></p>
+                            <p class="text-xs text-green-500 mt-2"><i class="fas fa-arrow-up mr-1"></i>+12% o'tgan oydan
+                            </p>
+                        </div>
+                        <div class="bg-gray-50 p-5 rounded-xl border border-gray-100">
+                            <h4 class="text-sm font-bold text-gray-500 mb-2">Oylik Savdo</h4>
+                            <p class="text-3xl font-black text-blue-600"
+                                x-text="formatPrice(sellerStats.totalSales * 0.45)"></p>
+                            <p class="text-xs text-gray-500 mt-2">Joriy oy uchun</p>
+                        </div>
+                        <div class="bg-gray-50 p-5 rounded-xl border border-gray-100">
+                            <h4 class="text-sm font-bold text-gray-500 mb-2">Kunlik O'rtacha Savdo</h4>
+                            <p class="text-3xl font-black text-orange-500"
+                                x-text="formatPrice((sellerStats.totalSales / 30).toFixed(2))"></p>
+                            <p class="text-xs text-gray-500 mt-2">Oxirgi 30 kun</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings -->
+                <div x-show="view === 'dashboard_settings'">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">Sozlamalar</h3>
+                    <div class="max-w-xl">
+                        <form @submit.prevent="saveSettings()" class="space-y-5">
+                            <div class="flex items-center gap-6 pb-6 border-b border-gray-100">
+                                <div
+                                    class="w-24 h-24 rounded-full bg-gray-100 border-2 border-dashed border-gray-300 flex items-center justify-center shrink-0 overflow-hidden relative group">
+                                    <img x-show="settingsForm.profileImage" :src="settingsForm.profileImage"
+                                        class="w-full h-full object-cover">
+                                    <i x-show="!settingsForm.profileImage"
+                                        class="fas fa-camera text-2xl text-gray-400"></i>
+                                    <div
+                                        class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition cursor-pointer">
+                                        <i class="fas fa-upload text-white"></i>
+                                        <input type="file" accept="image/*"
+                                            @change="handleFileUpload($event, 'settingsForm.profileImage')"
+                                            class="absolute inset-0 opacity-0 cursor-pointer">
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800">Profil rasmi</h4>
+                                    <p class="text-xs text-gray-500 mt-1">JPG, PNG formatida yuklang. Max 2MB.</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-600 mb-2">Do'kon nomi /
+                                        F.I.SH</label>
+                                    <input type="text" x-model="settingsForm.shopName"
+                                        class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl text-sm outline-none focus:border-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-600 mb-2">Email manzil</label>
+                                    <input type="email" x-model="settingsForm.email"
+                                        class="w-full bg-gray-100 border border-gray-200 p-3 rounded-xl text-sm text-gray-500 cursor-not-allowed"
+                                        disabled>
+                                </div>
+                            </div>
+
+                            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                                <h4 class="text-sm font-bold text-gray-800 mb-3"><i
+                                        class="far fa-credit-card mr-2 text-blue-500"></i>Bank rekvizitlari</h4>
+                                <input type="text" x-model="settingsForm.cardNumber" placeholder="0000 0000 0000 0000"
+                                    maxlength="19" @input="formatCardNumber"
+                                    class="w-full bg-white border border-gray-200 p-3 rounded-xl text-sm outline-none focus:border-blue-500 font-mono tracking-widest text-gray-700">
+                                <p class="text-[10px] text-gray-500 mt-2">Sotuvlardan tushgan pul ushbu kartaga tushadi.
+                                </p>
+                            </div>
+
+                            <div class="bg-red-50 p-4 rounded-xl border border-red-100 mt-6 pb-4">
+                                <h4 class="text-sm font-bold text-red-600 mb-3"><i class="fas fa-lock mr-2"></i>Parolni
+                                    o'zgartirish</h4>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <input type="password" x-model="settingsForm.newPassword"
+                                        placeholder="Yangi parol (ixtiyoriy)"
+                                        class="w-full bg-white border border-red-200 p-3 rounded-xl text-sm outline-none focus:border-red-400">
+                                </div>
+                            </div>
+
+                            <div class="pt-2 flex items-center">
+                                <button type="submit"
+                                    class="bg-blue-600 text-white px-8 py-3 rounded-xl font-bold shadow-md hover:bg-blue-700 transition">O'zgarishlarni
+                                    saqlash</button>
+                                <span x-show="settingsSaved"
+                                    class="text-green-600 text-sm font-bold ml-4 animate__animated animate__fadeIn"><i
+                                        class="fas fa-check-circle mr-1"></i> Saqlandi</span>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- AUTH -->
+        <section x-show="view === 'auth'" x-cloak class="min-h-[60vh] flex items-center justify-center fade-up"
+            aria-label="Kirish">
+            <div class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 w-full max-w-sm">
+                <div class="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4"><i
+                        class="fas fa-user-circle text-blue-500 text-2xl"></i></div>
+                <h2 class="text-2xl font-bold text-center text-gray-800 mb-6"
+                    x-text="authMode === 'login' ? 'Tizimga kirish' : (authMode === 'register' ? 'Ro\'yxatdan o\'tish' : 'Sotuvchi bo\'lish')">
+                </h2>
+                <form @submit.prevent="handleAuth()" class="space-y-4" novalidate>
+                    <!-- User Register Fields -->
+                    <template x-if="authMode === 'register'">
+                        <input type="text" x-model="authForm.name" placeholder="Ismingiz" maxlength="50"
+                            class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-blue-500"
+                            required>
+                    </template>
+
+                    <!-- Seller Register Fields -->
+                    <template x-if="authMode === 'seller_register'">
+                        <div class="space-y-4">
+                            <input type="text" x-model="authForm.name" placeholder="Ism Familiya" maxlength="50"
+                                class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-blue-500"
+                                required>
+                            <input type="text" x-model="authForm.phone" placeholder="Telefon raqam" maxlength="20"
+                                class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-blue-500"
+                                required>
+                            <input type="text" x-model="authForm.shopName" placeholder="Do'kon nomi" maxlength="50"
+                                class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-blue-500"
+                                required>
+                            <input type="text" x-model="authForm.experience" placeholder="Tajriba (ixtiyoriy)"
+                                maxlength="100"
+                                class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-blue-500">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">Pasport yoki ID nusxasi
+                                    (ixtiyoriy)</label>
+                                <input type="file" accept="image/*"
+                                    @change="handleFileUpload($event, 'authForm.documentImage')"
+                                    class="w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-600 hover:file:bg-blue-100 transition bg-gray-50 border border-gray-200 rounded-xl outline-none p-1.5">
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Common Fields (Email, Password) -->
+                    <input type="email" x-model="authForm.email" placeholder="Email" maxlength="100"
+                        class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-blue-500"
+                        required>
+                    <input type="password" x-model="authForm.password" placeholder="Parol (kamida 3 belgi)"
+                        minlength="3" maxlength="50"
+                        class="w-full bg-gray-50 border border-gray-200 p-3 rounded-xl outline-none focus:border-blue-500"
+                        required>
+
+                    <button type="submit" :disabled="authProcessing"
+                        class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition disabled:opacity-60">
+                        <span x-show="!authProcessing"
+                            x-text="authMode === 'login' ? 'Kirish' : (authMode === 'register' ? 'Yaratish' : 'Ariza qoldirish')"></span>
+                        <span x-show="authProcessing"><i class="fas fa-spinner fa-spin mr-2"></i>Kuting...</span>
+                    </button>
+                </form>
+                <div class="mt-5 text-center text-sm text-gray-500 flex flex-col gap-2">
+                    <div x-show="authMode !== 'login'">
+                        Akkauntingiz bormi? <button @click="setAuthMode('login')"
+                            class="text-blue-600 font-bold hover:underline">Kirish</button>
+                    </div>
+                    <div x-show="authMode === 'login'">
+                        Akkauntingiz yo'qmi? <button @click="setAuthMode('register')"
+                            class="text-blue-600 font-bold hover:underline">Ro'yxatdan o'ting</button>
+                    </div>
+                    <div x-show="authMode !== 'seller_register'" class="pt-2 border-t border-gray-100">
+                        Sotuvchi bo'lmoqchimisiz? <button @click="setAuthMode('seller_register')"
+                            class="text-orange-500 font-bold hover:underline">Ariza qoldiring</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-gray-100 mt-auto">
+        <div class="container mx-auto px-4 py-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-2 text-gray-500 text-sm">
+                <i class="fas fa-shopping-bag text-blue-500"></i>
+                <span class="font-bold text-gray-700">MiniShop</span> &copy; <span
+                    x-text="new Date().getFullYear()"></span>
+            </div>
+            <p class="text-xs text-gray-400">Barcha huquqlar himoyalangan</p>
+        </div>
+    </footer>
+
+    <!-- PRODUCT MODAL -->
+    <div x-show="showProductModal" x-cloak
+        class="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center backdrop-blur-sm p-4"
+        @keydown.escape.window="showProductModal && (showProductModal = false)">
+        <div x-show="showProductModal" x-transition @click.away="showProductModal = false"
+            class="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md">
+            <h3 class="text-xl font-bold mb-4" x-text="editingProduct.id ? 'Mahsulotni tahrirlash' : 'Yangi mahsulot'">
+            </h3>
+            <form @submit.prevent="saveProduct()" class="space-y-3">
+                <input type="text" x-model="editingProduct.name" placeholder="Nomi" maxlength="100"
+                    class="w-full bg-gray-50 border border-gray-200 p-2.5 rounded-lg text-sm outline-none focus:border-blue-500"
+                    required>
+                <select x-model="editingProduct.category"
+                    class="w-full bg-gray-50 border border-gray-200 p-2.5 rounded-lg text-sm outline-none focus:border-blue-500"
+                    required>
+                    <option value="" disabled>Kategoriya tanlang</option>
+                    <template x-for="cat in categories" :key="cat.id">
+                        <option :value="cat.name" x-text="cat.name"></option>
+                    </template>
+                </select>
+                <div class="flex gap-2">
+                    <input type="number" x-model="editingProduct.price" placeholder="Narxi ($)" min="0" step="0.01"
+                        class="w-full bg-gray-50 border border-gray-200 p-2.5 rounded-lg text-sm outline-none focus:border-blue-500"
+                        required>
+                    <input type="number" x-model="editingProduct.stock" placeholder="Ombor (dona)" min="0"
+                        class="w-full bg-gray-50 border border-gray-200 p-2.5 rounded-lg text-sm outline-none focus:border-blue-500"
+                        required>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div
+                        class="w-16 h-16 bg-gray-100 rounded-lg flex items-center justify-center shrink-0 border border-gray-200 overflow-hidden relative">
+                        <img x-show="editingProduct.image" :src="editingProduct.image"
+                            class="w-full h-full object-cover">
+                        <i x-show="!editingProduct.image" class="fas fa-image text-gray-400"></i>
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-xs font-bold text-gray-500 mb-1">Rasm yuklash yoki URL</label>
+                        <input type="file" accept="image/*" @change="handleFileUpload($event, 'editingProduct.image')"
+                            class="w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-600 hover:file:bg-blue-100 transition mb-2">
+                        <input type="url" x-model="editingProduct.image" placeholder="yoki URL kiriting" maxlength="500"
+                            class="w-full bg-gray-50 border border-gray-200 p-2 rounded text-xs outline-none focus:border-blue-500">
+                    </div>
+                </div>
+                <textarea x-model="editingProduct.description" placeholder="Batafsil ma'lumot" rows="3" maxlength="500"
+                    class="w-full bg-gray-50 border border-gray-200 p-2.5 rounded-lg text-sm outline-none focus:border-blue-500"
+                    required></textarea>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" @click="showProductModal = false"
+                        class="w-1/2 bg-gray-100 text-gray-700 py-2.5 rounded-lg font-bold hover:bg-gray-200 transition">Bekor
+                        qilish</button>
+                    <button type="submit"
+                        class="w-1/2 bg-blue-600 text-white py-2.5 rounded-lg font-bold hover:bg-blue-700 transition">Saqlash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- USER MODAL -->
+    <div x-show="showUserModal" x-cloak
+        class="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center backdrop-blur-sm p-4"
+        @keydown.escape.window="showUserModal && (showUserModal = false)">
+        <div x-show="showUserModal" x-transition @click.away="showUserModal = false"
+            class="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md">
+            <h3 class="text-xl font-bold mb-4">Sotuvchi qo'shish</h3>
+            <form @submit.prevent="saveUser()" class="space-y-3">
+                <input type="text" x-model="editingUser.name" placeholder="F.I.SH." maxlength="50"
+                    class="w-full bg-gray-50 border border-gray-200 p-2.5 rounded-lg text-sm outline-none focus:border-blue-500"
+                    required>
+                <input type="email" x-model="editingUser.email" placeholder="Email" maxlength="100"
+                    class="w-full bg-gray-50 border border-gray-200 p-2.5 rounded-lg text-sm outline-none focus:border-blue-500"
+                    required>
+                <input type="password" x-model="editingUser.password" placeholder="Parol" minlength="3" maxlength="50"
+                    class="w-full bg-gray-50 border border-gray-200 p-2.5 rounded-lg text-sm outline-none focus:border-blue-500"
+                    required>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" @click="showUserModal = false"
+                        class="w-1/2 bg-gray-100 text-gray-700 py-2.5 rounded-lg font-bold hover:bg-gray-200 transition">Bekor
+                        qilish</button>
+                    <button type="submit"
+                        class="w-1/2 bg-blue-600 text-white py-2.5 rounded-lg font-bold hover:bg-blue-700 transition">Qo'shish</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DOCUMENT PREVIEW MODAL -->
+    <div x-show="showDocumentModal" x-cloak
+        class="fixed inset-0 bg-black/80 z-[120] flex items-center justify-center backdrop-blur-sm p-4"
+        @keydown.escape.window="showDocumentModal = false">
+        <div x-show="showDocumentModal" x-transition @click.away="showDocumentModal = false"
+            class="relative w-full max-w-2xl max-h-[90vh] flex flex-col items-center">
+            <button @click="showDocumentModal = false"
+                class="absolute -top-10 right-0 text-white hover:text-gray-300 text-sm font-bold bg-black/50 px-4 py-2 rounded-lg backdrop-blur-md">
+                <i class="fas fa-times mr-2"></i>Yopish
+            </button>
+            <img :src="currentDocumentImage" class="max-w-full max-h-[80vh] object-contain rounded-xl shadow-2xl">
+        </div>
+    </div>
+
+    <script>
+        function miniShop() {
+            return {
+                // ── STATE ──
+                view: 'shop',
+                user: null,
+                authMode: 'login',
+                authForm: { name: '', email: '', password: '', phone: '', shopName: '', experience: '', documentImage: '' },
+                authProcessing: false,
+                notifications: [],
+                isLoading: true,
+                mobileSearch: false,
+                searchInput: '',
+                _searchTimer: null,
+
+                // Seller Dashboard State
+                orderFilter: 'all',
+                settingsForm: { shopName: '', email: '', cardNumber: '', profileImage: '', newPassword: '' },
+                settingsSaved: false,
+
+                // Data
+                users: [],
+                categories: [],
+                products: [],
+                orders: [],
+
+                // Filters
+                filters: { category: 'all', search: '', min: '', max: '' },
+                activeProduct: null,
+
+                // Cart & Promo
+                cart: [],
+                promoInput: '',
+                appliedDiscount: 0,
+                validPromos: { 'MEGA20': 0.2, 'YANGIYIL': 0.15 },
+                checkoutForm: { name: '', phone: '', address: '' },
+                formErrors: { name: '', phone: '', address: '' },
+                orderProcessing: false,
+
+                // Modals
+                showProductModal: false,
+                editingProduct: {},
+                newCategory: '',
+                showUserModal: false,
+                editingUser: {},
+                showDocumentModal: false,
+                currentDocumentImage: '',
+                confirmModal: { show: false, message: '', onConfirm: null },
+
+                // Batched save
+                _saveTimer: null,
+
+                // ── INIT & PERSISTENCE ──
+                async initApp() {
+                    try {
+                        const response = await fetch('/api/init/');
+                        const data = await response.json();
+                        this.categories = data.categories;
+                        this.products = data.products;
+
+                        // Still load some user data from session if available
+                        const session = sessionStorage.getItem('ms_session');
+                        if (session) {
+                            try { this.user = JSON.parse(session); } catch (e) { sessionStorage.removeItem('ms_session'); }
+                        }
+                    } catch (e) {
+                        this.toast("Ma'lumotlarni yuklashda xatolik!", "error");
+                    } finally {
+                        this.isLoading = false;
+                    }
+
+                    this.users = this._load('ms_users') || [];
+                    this.orders = this._load('ms_orders') || [];
+                    this.cart = this._load('ms_cart') || [];
+                },
+
+                _load(key) {
+                    try { const d = localStorage.getItem(key); return d ? JSON.parse(d) : null; }
+                    catch (e) { localStorage.removeItem(key); return null; }
+                },
+
+                saveData() {
+                    if (this._saveTimer) cancelAnimationFrame(this._saveTimer);
+                    this._saveTimer = requestAnimationFrame(() => {
+                        try {
+                            localStorage.setItem('ms_users', JSON.stringify(this.users));
+                            localStorage.setItem('ms_cats', JSON.stringify(this.categories));
+                            localStorage.setItem('ms_prods', JSON.stringify(this.products));
+                            localStorage.setItem('ms_orders', JSON.stringify(this.orders));
+                            localStorage.setItem('ms_cart', JSON.stringify(this.cart));
+                        } catch (e) { this.toast("Ma'lumotlarni saqlashda xatolik!", 'error'); }
+                    });
+                },
+
+                // ── NAVIGATION ──
+                navigate(dest) {
+                    if (dest.startsWith('dashboard_') && (!this.user || this.user.role === 'user')) {
+                        this.toast('Ruxsat etilmagan!', 'error'); return;
+                    }
+                    if (dest === 'checkout_form' && !this.user) {
+                        this.toast('Avval tizimga kiring!', 'error');
+                        this.view = 'auth'; return;
+                    }
+                    if (dest === 'checkout_form' && this.cart.length === 0) {
+                        this.toast('Savatcha bo\'sh!', 'warning'); return;
+                    }
+                    if (dest === 'dashboard_settings' && this.user) {
+                        this.settingsForm = {
+                            shopName: this.user.shopName || '',
+                            email: this.user.email,
+                            cardNumber: this.user.cardNumber || '',
+                            profileImage: this.user.profileImage || '',
+                            newPassword: ''
+                        };
+                    }
+                    this.view = dest;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                },
+
+                // ── AUTH ──
+                sanitize(str) {
+                    const d = document.createElement('div');
+                    d.textContent = str;
+                    return d.innerHTML.trim();
+                },
+
+                validateEmail(email) {
+                    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+                },
+
+                async handleAuth() {
+                    const email = this.sanitize(this.authForm.email);
+                    const password = this.authForm.password;
+                    if (!this.validateEmail(email)) {
+                        this.toast("Email formati noto'g'ri!", "error"); return;
+                    }
+                    if (password.length < 3) {
+                        this.toast("Parol kamida 3 belgi bo'lishi kerak!", "error"); return;
+                    }
+                    this.authProcessing = true;
+
+                    if (this.authMode === 'seller_register') {
+                        try {
+                            const response = await fetch('/api/seller-apply/', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    name: this.sanitize(this.authForm.name),
+                                    email,
+                                    phone: this.sanitize(this.authForm.phone),
+                                    shopName: this.sanitize(this.authForm.shopName),
+                                    experience: this.sanitize(this.authForm.experience),
+                                    documentImage: this.authForm.documentImage
+                                })
+                            });
+                            const result = await response.json();
+                            if (result.status === 'success') {
+                                this.toast("Arizangiz qabul qilindi. Admin tekshiruvidan so'ng javob beriladi.", "success");
+                                this.setAuthMode('login');
+                            } else {
+                                this.toast(result.message || "Xatolik yuz berdi", "error");
+                            }
+                        } catch (e) {
+                            this.toast("Server bilan bog'lanishda xatolik!", "error");
+                        } finally {
+                            this.authProcessing = false;
+                        }
+                        return;
+                    }
+
+                    setTimeout(() => {
+                        if (this.authMode === 'register') {
+                            if (this.users.find(u => u.email === email)) {
+                                this.toast("Bu email allaqachon mavjud!", "error");
+                                this.authProcessing = false; return;
+                            }
+                            const name = this.sanitize(this.authForm.name);
+                            if (!name || name.length < 2) {
+                                this.toast("Ism kamida 2 belgidan iborat bo'lishi kerak!", "error");
+                                this.authProcessing = false; return;
+                            }
+                            const newUser = { id: Date.now(), name, email, password, role: 'user' };
+                            this.users.push(newUser);
+                            this.saveData();
+                            this._login(newUser);
+                        } else {
+                            const existing = this.users.find(u => u.email === email && u.password === password);
+                            if (existing) {
+                                if (existing.role === 'seller') {
+                                    if (existing.status === 'pending') {
+                                        this.toast("Arizangiz ko'rib chiqilmoqda", "warning");
+                                    } else if (existing.status === 'rejected') {
+                                        this.toast("Arizangiz rad etilgan", "error");
+                                    } else {
+                                        this._login(existing);
+                                    }
+                                } else {
+                                    this._login(existing);
+                                }
+                            }
+                            else { this.toast("Email yoki parol xato!", "error"); }
+                        }
+                        this.authProcessing = false;
+                    }, 300);
+                },
+
+                _login(userObj) {
+                    this.user = { ...userObj };
+                    sessionStorage.setItem('ms_session', JSON.stringify(this.user));
+                    this.toast("Xush kelibsiz, " + userObj.name);
+                    this.authForm = { name: '', email: '', password: '', phone: '', shopName: '', experience: '', documentImage: '' };
+                    this.navigate(userObj.role === 'user' ? 'shop' : 'dashboard_orders');
+                },
+
+                logout() {
+                    this.user = null;
+                    sessionStorage.removeItem('ms_session');
+                    this.navigate('shop');
+                    this.toast("Tizimdan chiqdingiz.");
+                },
+
+                setAuthMode(mode) {
+                    this.authMode = mode;
+                    this.authForm = { name: '', email: '', password: '', phone: '', shopName: '', experience: '', documentImage: '' };
+                },
+
+                toggleAuthMode() {
+                    this.setAuthMode(this.authMode === 'login' ? 'register' : 'login');
+                },
+
+                // ── SHOP & FILTER ──
+                debouncedSearch() {
+                    clearTimeout(this._searchTimer);
+                    this._searchTimer = setTimeout(() => {
+                        this.filters.search = this.searchInput;
+                    }, 300);
+                },
+
+                get filteredProducts() {
+                    const search = this.filters.search.toLowerCase();
+                    return this.products.filter(p => {
+                        if (search && !p.name.toLowerCase().includes(search)) return false;
+                        if (this.filters.category !== 'all' && p.category !== this.filters.category) return false;
+                        if (this.filters.min !== '' && p.price < Number(this.filters.min)) return false;
+                        if (this.filters.max !== '' && p.price > Number(this.filters.max)) return false;
+                        return true;
+                    });
+                },
+
+                resetFilters() {
+                    this.filters = { category: 'all', search: '', min: '', max: '' };
+                    this.searchInput = '';
+                },
+
+                viewProduct(p) {
+                    this.activeProduct = p;
+                    this.navigate('detail');
+                },
+
+                // ── CART ──
+                addToCart(product) {
+                    if (this.user && (this.user.role === 'admin' || this.user.role === 'seller')) {
+                        this.toast("Admin/Sotuvchi xarid qila olmaydi!", "error"); return;
+                    }
+                    const exist = this.cart.find(c => c.id === product.id);
+                    if (exist) { exist.qty++; }
+                    else { this.cart.push({ id: product.id, name: product.name, price: product.price, image: product.image, qty: 1 }); }
+                    this.saveData();
+                    this.toast("Savatchaga qo'shildi");
+                },
+
+                updateQty(id, delta) {
+                    const item = this.cart.find(c => c.id === id);
+                    if (!item) return;
+                    item.qty += delta;
+                    if (item.qty < 1) { this.removeFromCart(id); return; }
+                    this.saveData();
+                },
+
+                removeFromCart(id) {
+                    this.cart = this.cart.filter(c => c.id !== id);
+                    this.saveData();
+                },
+
+                get cartSubtotal() {
+                    return this.cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+                },
+                get discount() { return this.appliedDiscount; },
+                get discountAmount() { return Math.round(this.cartSubtotal * this.appliedDiscount); },
+                get cartTotal() { return this.cartSubtotal - this.discountAmount; },
+
+                applyPromo() {
+                    const code = this.promoInput.toUpperCase().trim();
+                    if (!code) { this.toast("Promo kodni kiriting!", "warning"); return; }
+                    if (this.validPromos[code]) {
+                        this.appliedDiscount = this.validPromos[code];
+                        this.toast("Promo kod qo'llanildi! (" + (this.appliedDiscount * 100) + "% chegirma)");
+                    } else {
+                        this.appliedDiscount = 0;
+                        this.toast("Xato promo kod!", "error");
+                    }
+                },
+
+                // ── CHECKOUT ──
+                validateCheckout() {
+                    this.formErrors = { name: '', phone: '', address: '' };
+                    let valid = true;
+                    if (!this.checkoutForm.name.trim() || this.checkoutForm.name.trim().length < 2) {
+                        this.formErrors.name = "Ism kamida 2 belgidan iborat bo'lsin"; valid = false;
+                    }
+                    if (!this.checkoutForm.phone.trim() || this.checkoutForm.phone.trim().length < 7) {
+                        this.formErrors.phone = "Telefon raqam noto'g'ri"; valid = false;
+                    }
+                    if (!this.checkoutForm.address.trim() || this.checkoutForm.address.trim().length < 5) {
+                        this.formErrors.address = "Manzilni to'liq kiriting"; valid = false;
+                    }
+                    return valid;
+                },
+
+                async placeOrder() {
+                    if (!this.validateCheckout()) return;
+                    this.orderProcessing = true;
+                    try {
+                        const orderData = {
+                            customerDetails: {
+                                name: this.sanitize(this.checkoutForm.name),
+                                phone: this.sanitize(this.checkoutForm.phone),
+                                address: this.sanitize(this.checkoutForm.address)
+                            },
+                            items: [...this.cart],
+                            total: this.cartTotal
+                        };
+                        const response = await fetch('/api/place-order/', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(orderData)
+                        });
+                        const result = await response.json();
+                        if (result.status === 'success') {
+                            const newOrder = {
+                                id: result.order_id,
+                                userId: this.user ? this.user.id : null,
+                                ...orderData,
+                                status: 'new',
+                                date: new Date().toLocaleDateString('uz-UZ') + ' ' + new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })
+                            };
+                            this.orders.push(newOrder);
+                            this.cart = [];
+                            this.appliedDiscount = 0;
+                            this.promoInput = '';
+                            this.checkoutForm = { name: '', phone: '', address: '' };
+                            this.saveData();
+                            this.toast("Buyurtmangiz qabul qilindi!");
+                            this.navigate('user_orders');
+                        } else {
+                            this.toast(result.message || "Xatolik yuz berdi", "error");
+                        }
+                    } catch (e) {
+                        this.toast("Server bilan bog'lanishda xatolik!", "error");
+                    } finally {
+                        this.orderProcessing = false;
+                    }
+                },
+
+                get userOrders() {
+                    return this.user ? this.orders.filter(o => o.userId === this.user.id).reverse() : [];
+                },
+
+                get reversedOrders() {
+                    return [...this.orders].reverse();
+                },
+
+                get filteredOrdersList() {
+                    let list = this.reversedOrders;
+                    if (this.orderFilter !== 'all') {
+                        list = list.filter(o => o.status === this.orderFilter);
+                    }
+                    return list;
+                },
+
+                get recentOrdersList() {
+                    return this.reversedOrders.slice(0, 5);
+                },
+
+                get sellerStats() {
+                    const today = new Date().toLocaleDateString('uz-UZ');
+                    let totalSales = 0;
+                    let todayOrders = 0;
+                    let activeOrders = 0;
+                    let productCounts = {};
+
+                    this.orders.forEach(o => {
+                        if (o.status !== 'canceled') {
+                            totalSales += o.total;
+                            o.items.forEach(item => {
+                                productCounts[item.name] = (productCounts[item.name] || 0) + item.qty;
+                            });
+                        }
+                        if (o.date.includes(today)) todayOrders++;
+                        if (o.status === 'new' || o.status === 'processing') activeOrders++;
+                    });
+
+                    let topProduct = 'Yo\'q';
+                    let maxCount = 0;
+                    for (const [name, count] of Object.entries(productCounts)) {
+                        if (count > maxCount) {
+                            maxCount = count;
+                            topProduct = name;
+                        }
+                    }
+
+                    return { totalSales, todayOrders, activeOrders, topProduct };
+                },
+
+                get chartData() {
+                    return [
+                        { label: 'Du', val: Math.floor(Math.random() * 5000), percent: Math.floor(Math.random() * 80 + 20) },
+                        { label: 'Se', val: Math.floor(Math.random() * 5000), percent: Math.floor(Math.random() * 80 + 20) },
+                        { label: 'Ch', val: Math.floor(Math.random() * 5000), percent: Math.floor(Math.random() * 80 + 20) },
+                        { label: 'Pa', val: Math.floor(Math.random() * 5000), percent: Math.floor(Math.random() * 80 + 20) },
+                        { label: 'Ju', val: Math.floor(Math.random() * 5000), percent: Math.floor(Math.random() * 80 + 20) },
+                        { label: 'Sh', val: Math.floor(Math.random() * 5000), percent: Math.floor(Math.random() * 80 + 20) },
+                        { label: 'Ya', val: Math.floor(Math.random() * 5000), percent: Math.floor(Math.random() * 80 + 20) }
+                    ];
+                },
+
+                get customerList() {
+                    const customers = {};
+                    this.orders.forEach(o => {
+                        if (o.status === 'canceled') return;
+                        const phone = o.customerDetails.phone;
+                        if (!customers[phone]) {
+                            customers[phone] = {
+                                name: o.customerDetails.name,
+                                phone: phone,
+                                totalSpent: 0,
+                                itemsCount: 0,
+                                items: new Set()
+                            };
+                        }
+                        customers[phone].totalSpent += o.total;
+                        o.items.forEach(i => {
+                            customers[phone].itemsCount += i.qty;
+                            customers[phone].items.add(i.name);
+                        });
+                    });
+
+                    return Object.values(customers).map(c => ({
+                        ...c,
+                        topItems: Array.from(c.items).slice(0, 2)
+                    })).sort((a, b) => b.totalSpent - a.totalSpent);
+                },
+
+                // ── ADMIN CRUD ──
+                openProductModal() {
+                    this.editingProduct = { id: null, name: '', category: '', price: '', stock: '', image: '', description: '' };
+                    this.showProductModal = true;
+                },
+
+                saveProduct() {
+                    const p = this.editingProduct;
+                    if (!p.name || !p.category || !p.price || !p.stock || !p.image) {
+                        this.toast("Barcha maydonlarni to'ldiring!", "error"); return;
+                    }
+                    if (p.id) {
+                        const idx = this.products.findIndex(x => x.id === p.id);
+                        if (idx > -1) this.products[idx] = { ...p, name: this.sanitize(p.name), price: Number(p.price), stock: Number(p.stock), description: this.sanitize(p.description) };
+                        this.toast("Mahsulot yangilandi");
+                    } else {
+                        this.products.unshift({ ...p, id: Date.now(), name: this.sanitize(p.name), price: Number(p.price), stock: Number(p.stock), description: this.sanitize(p.description) });
+                        this.toast("Yangi mahsulot qo'shildi");
+                    }
+                    this.saveData();
+                    this.showProductModal = false;
+                },
+
+                editProductInit(p) {
+                    this.editingProduct = { ...p };
+                    this.showProductModal = true;
+                },
+
+                deleteProduct(id) {
+                    this.products = this.products.filter(p => p.id !== id);
+                    this.saveData();
+                    this.toast("Mahsulot o'chirildi");
+                },
+
+                addCategory() {
+                    const name = this.sanitize(this.newCategory);
+                    if (!name) return;
+                    if (this.categories.find(c => c.name.toLowerCase() === name.toLowerCase())) {
+                        this.toast("Bu kategoriya mavjud!", "error"); return;
+                    }
+                    this.categories.push({ id: Date.now(), name });
+                    this.newCategory = '';
+                    this.saveData();
+                    this.toast("Kategoriya qo'shildi");
+                },
+
+                deleteCategory(id) {
+                    this.categories = this.categories.filter(c => c.id !== id);
+                    this.saveData();
+                    this.toast("Kategoriya o'chirildi");
+                },
+
+                updateOrderStatus(orderId, status) {
+                    const order = this.orders.find(o => o.id === orderId);
+                    if (order) {
+                        order.status = status;
+                        this.saveData();
+                        this.toast("Status yangilandi");
+                    }
+                },
+
+                openUserModal() {
+                    this.editingUser = { id: null, name: '', email: '', password: '', role: 'seller' };
+                    this.showUserModal = true;
+                },
+
+                saveUser() {
+                    const email = this.sanitize(this.editingUser.email);
+                    if (!this.validateEmail(email)) {
+                        this.toast("Email formati noto'g'ri!", "error"); return;
+                    }
+                    if (this.users.find(u => u.email === email)) {
+                        this.toast("Bu email band!", "error"); return;
+                    }
+                    if (this.editingUser.password.length < 3) {
+                        this.toast("Parol kamida 3 belgi!", "error"); return;
+                    }
+                    this.users.unshift({
+                        id: Date.now(),
+                        name: this.sanitize(this.editingUser.name),
+                        email,
+                        password: this.editingUser.password,
+                        role: 'seller',
+                        status: 'active'
+                    });
+                    this.saveData();
+                    this.showUserModal = false;
+                    this.toast("Sotuvchi qo'shildi");
+                },
+
+                deleteUser(id) {
+                    this.users = this.users.filter(u => u.id !== id);
+                    this.saveData();
+                    this.toast("Foydalanuvchi o'chirildi");
+                },
+
+                // ── APPLICATIONS ADMIN ──
+                get pendingApplications() {
+                    return this.users.filter(u => u.role === 'seller' && u.status === 'pending');
+                },
+
+                viewDocument(imageSrc) {
+                    this.currentDocumentImage = imageSrc;
+                    this.showDocumentModal = true;
+                },
+
+                processApplication(userId, status) {
+                    const user = this.users.find(u => u.id === userId);
+                    if (user) {
+                        user.status = status;
+                        this.saveData();
+                        this.toast(status === 'active' ? "Ariza tasdiqlandi" : "Ariza rad etildi");
+                    }
+                },
+
+                // ── CONFIRMATION MODAL ──
+                showConfirm(message, onConfirm) {
+                    this.confirmModal = { show: true, message, onConfirm };
+                },
+                executeConfirm() {
+                    if (this.confirmModal.onConfirm) this.confirmModal.onConfirm();
+                    this.confirmModal = { show: false, message: '', onConfirm: null };
+                },
+                cancelConfirm() {
+                    this.confirmModal = { show: false, message: '', onConfirm: null };
+                },
+
+                // ── UTILITIES ──
+                formatPrice(amount) {
+                    return '$' + Number(amount).toLocaleString('en-US');
+                },
+
+                getStatusClass(status) {
+                    const map = {
+                        'new': 'bg-blue-100 text-blue-600',
+                        'processing': 'bg-orange-100 text-orange-600',
+                        'delivered': 'bg-green-100 text-green-600',
+                        'canceled': 'bg-red-100 text-red-600'
+                    };
+                    return map[status] || 'bg-gray-100 text-gray-600';
+                },
+
+                getStatusLabel(status) {
+                    const map = { 'new': 'Yangi', 'processing': 'Jarayonda', 'delivered': 'Yetkazilgan', 'canceled': 'Bekor qilingan' };
+                    return map[status] || status;
+                },
+
+                toast(msg, type = 'success') {
+                    const id = Date.now() + Math.random();
+                    this.notifications.push({ id, msg, type });
+                    setTimeout(() => {
+                        this.notifications = this.notifications.filter(n => n.id !== id);
+                    }, 3500);
+                },
+
+                handleFileUpload(event, targetProp) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    if (file.size > 2 * 1024 * 1024) {
+                        this.toast("Rasm hajmi 2MB dan oshmasligi kerak", "error");
+                        return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        if (targetProp === 'editingProduct.image') this.editingProduct.image = e.target.result;
+                        if (targetProp === 'settingsForm.profileImage') this.settingsForm.profileImage = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                },
+
+                formatCardNumber() {
+                    let v = this.settingsForm.cardNumber.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+                    let matches = v.match(/\d{4,16}/g);
+                    let match = matches && matches[0] || '';
+                    let parts = [];
+                    for (let i = 0, len = match.length; i < len; i += 4) {
+                        parts.push(match.substring(i, i + 4));
+                    }
+                    if (parts.length) {
+                        this.settingsForm.cardNumber = parts.join(' ');
+                    } else {
+                        this.settingsForm.cardNumber = v;
+                    }
+                },
+
+                saveSettings() {
+                    if (this.settingsForm.shopName) this.user.shopName = this.sanitize(this.settingsForm.shopName);
+                    if (this.settingsForm.cardNumber) this.user.cardNumber = this.settingsForm.cardNumber;
+                    if (this.settingsForm.profileImage) this.user.profileImage = this.settingsForm.profileImage;
+
+                    if (this.settingsForm.newPassword && this.settingsForm.newPassword.length >= 3) {
+                        this.user.password = this.settingsForm.newPassword;
+                    }
+
+                    const uIdx = this.users.findIndex(u => u.id === this.user.id);
+                    if (uIdx > -1) {
+                        this.users[uIdx] = { ...this.user };
+                    }
+
+                    sessionStorage.setItem('ms_session', JSON.stringify(this.user));
+                    this.saveData();
+
+                    this.settingsSaved = true;
+                    setTimeout(() => this.settingsSaved = false, 3000);
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>
